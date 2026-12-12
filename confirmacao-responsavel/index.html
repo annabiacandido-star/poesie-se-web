@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confirmação de Responsável Legal — Poesie-se (ISERJ)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #FAF6F0;
+      color: #2B2118;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: #FFFFFF;
+      max-width: 480px;
+      width: 100%;
+      padding: 36px 28px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background-color: #7A1C24;
+      color: #FFFFFF;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 16px;
+    }
+    h1 {
+      color: #7A1C24;
+      font-size: 22px;
+      margin: 0 0 14px 0;
+    }
+    p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: #4A3F35;
+      margin: 0;
+    }
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #EFE6DD;
+      border-top-color: #7A1C24;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin: 0 auto 18px auto;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Poesie-se • ISERJ</div>
+    <div id="loader" class="spinner"></div>
+    <h1 id="title">Processando confirmação...</h1>
+    <p id="message">Aguarde um instante enquanto registramos sua escolha.</p>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://qiifjrjqhpocupvktbnj.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpaWZqcmpxaHBvY3Vwdmt0Ym5qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5NTk1MzksImV4cCI6MjEwNDUzNTUzOX0.fezOPxwPuNUyXbCVVspLTlu_RacAxNiNTCTiRg9eb70';
+
+    async function confirmarAutomaticamente() {
+      const titleEl = document.getElementById('title');
+      const msgEl = document.getElementById('message');
+      const loaderEl = document.getElementById('loader');
+
+      const params = new URLSearchParams(window.location.search);
+      const userId = params.get('user_id');
+      const choice = params.get('choice'); // 'restricted' ou 'unrestricted'
+
+      if (!userId || !choice) {
+        loaderEl.style.display = 'none';
+        titleEl.style.color = '#B00020';
+        titleEl.textContent = 'Link inválido ou incompleto';
+        msgEl.textContent = 'Abra o link diretamente através de um dos botões enviados no seu e-mail.';
+        return;
+      }
+
+      try {
+        const endpoint = `${SUPABASE_URL}/functions/v1/guardian-service?user_id=${encodeURIComponent(userId)}&choice=${encodeURIComponent(choice)}`;
+        const res = await fetch(endpoint, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'apikey': SUPABASE_ANON_KEY
+          }
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Erro HTTP ${res.status}`);
+        }
+
+        const isRestricted = choice === 'restricted';
+        loaderEl.style.display = 'none';
+        titleEl.style.color = '#2E7D32';
+        titleEl.textContent = 'Confirmação registrada com sucesso!';
+        msgEl.textContent = isRestricted
+          ? 'As restrições de proteção (bloqueio de mensagens com perfis externos e envio de alertas ao responsável) foram mantidas ativas.'
+          : 'A maioridade foi confirmada e a conta do estudante foi liberada sem restrições de mensagens.';
+      } catch (err) {
+        loaderEl.style.display = 'none';
+        titleEl.style.color = '#B00020';
+        titleEl.textContent = 'Não foi possível confirmar';
+        msgEl.textContent = 'Detalhe técnico: ' + err.message;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', confirmarAutomaticamente);
+  </script>
+</body>
+</html>
